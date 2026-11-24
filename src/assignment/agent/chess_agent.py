@@ -111,6 +111,7 @@ class ChessAgent(Agent):
         self.tools.append(PLAY_MOVE_TOOL)
 
         if programmatic_tools:
+            self.tools.append(SIMULATE_MOVE_TOOL)
             self.tools.append(RUN_PYTHON_TOOL)
 
         # run_python always executes in the sandbox, on the port the chess
@@ -186,7 +187,10 @@ class ChessAgent(Agent):
             name = function.get("name")
             raw_arguments = function.get("arguments")
 
-            if name != "play_move":
+            if name == "simulate_move":
+                # Stateless search: no live board, last_state, or budget change.
+                content = _simulate_move(self.chess_client, raw_arguments)
+            elif name != "play_move":
                 available = ", ".join(tool["function"]["name"] for tool in self.tools)
                 content = chess_error(
                     f"Unknown tool {name!r}. Available tools: {available}."

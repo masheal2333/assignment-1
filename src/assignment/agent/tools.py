@@ -157,7 +157,43 @@ PLAY_MOVE_TOOL: dict = {
 }
 
 # TODO(3.3): Define the `simulate_move` tool, like the `play_move` tool.
-SIMULATE_MOVE_TOOL: dict = {}
+SIMULATE_MOVE_TOOL: dict = {
+    "type": "function",
+    "function": {
+        "name": "simulate_move",
+        "description": (
+            "Inspect a position or preview one ply without changing the live "
+            "game. Returns the position's fen, squares, turn, legal_moves, and "
+            "any terminal result. Pass a complete six-field FEN alone to inspect "
+            "it, or add a UCI move to get the position after exactly one ply, "
+            "for either side. Nothing is committed to the game board."
+        ),
+        # `move` is optional, which strict mode cannot express.
+        "strict": False,
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "fen": {
+                    "type": "string",
+                    "description": (
+                        "A complete six-field FEN of the position to inspect, "
+                        "for example the current state's fen."
+                    ),
+                },
+                "move": {
+                    "type": ["string", "null"],
+                    "description": (
+                        "Optional move in UCI notation to apply from that FEN, "
+                        "for example e2e4 or e7e8q. Omit or pass null to only "
+                        "inspect the position."
+                    ),
+                },
+            },
+            "required": ["fen"],
+            "additionalProperties": False,
+        },
+    },
+}
 
 # TODO()
 RUN_PYTHON_TOOL: dict = {}

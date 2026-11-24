@@ -58,7 +58,30 @@ def _simulate_move(client: httpx.Client, arguments: str) -> str:
     # JSON arguments, arguments that are not an object, a missing or
     # non-string fen, a non-string move, a position or move the server rejects,
     # and a transport failure.
-    raise NotImplementedError
+    try:
+        parsed = json.loads(arguments)
+    except (TypeError, ValueError) as exc:
+        return chess_error(f"simulate_move arguments are not valid JSON: {exc}")
+    if not isinstance(parsed, dict):
+        return chess_error("simulate_move arguments must be a JSON object.")
+    fen = parsed.get("fen")
+    if not isinstance(fen, str):
+        return chess_error(
+            "simulate_move needs a string 'fen' with all six FEN fields."
+        )
+    move = parsed.get("move")
+    if move is not None and not isinstance(move, str):
+        return chess_error(
+            "simulate_move 'move' must be a UCI string such as e2e4, or null."
+        )
+    try:
+        state = _request_state(
+            client, "POST", "/api/simulate", json={"fen": fen, "move": move}
+        )
+    except Exception as exc:
+        detail = str(exc) or type(exc).__name__
+        return chess_error(f"simulate_move failed: {detail}")
+    return json.dumps(state)
 
 
 def _play_move(client: httpx.Client, arguments: str) -> str:
