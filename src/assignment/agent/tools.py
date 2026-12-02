@@ -196,4 +196,32 @@ SIMULATE_MOVE_TOOL: dict = {
 }
 
 # TODO()
-RUN_PYTHON_TOOL: dict = {}
+RUN_PYTHON_TOOL: dict = {
+    "type": "function",
+    "function": {
+        "name": "run_python",
+        "description": (
+            "Run one Python snippet in the sandbox, where `simulate_move(fen, "
+            "move=None)` and `play_move(move)` are ordinary synchronous "
+            "functions. Use it to search hypothetical lines with simulate_move, "
+            "then commit exactly one move with play_move at the end of the same "
+            "snippet. The code never runs in the agent process; anything it "
+            "prints comes back with its stderr and any exception, followed by "
+            "the live board state after it ran."
+        ),
+        "strict": True,
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "description": (
+                        "The complete Python source to execute, as one string."
+                    ),
+                },
+            },
+            "required": ["code"],
+            "additionalProperties": False,
+        },
+    },
+}

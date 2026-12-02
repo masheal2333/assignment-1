@@ -140,7 +140,40 @@ def _run_python(env: Any, port: int, arguments: str) -> str:
     #
     # Return <chess_error>{message}</chess_error> if there are issues like type
     # mismatches or parsing failures.
-    raise NotImplementedError
+    try:
+        parsed = json.loads(arguments)
+    except (TypeError, ValueError) as exc:
+        return chess_error(f"run_python arguments are not valid JSON: {exc}")
+    if not isinstance(parsed, dict):
+        return chess_error("run_python arguments must be a JSON object.")
+    code = parsed.get("code")
+    if not isinstance(code, str) or not code.strip():
+        return chess_error("run_python needs a non-empty string 'code' to execute.")
+
+    # base64 puts the snippet in one argv item, so quotes, newlines, and
+    # backslashes in the model's code never reach the shell parser.
+    encoded = base64.b64encode(code.encode("utf-8")).decode("ascii")
+    result = env.execute(f"python /opt/assignment/sandbox_python.py {port} {encoded}")
+    if not isinstance(result, dict):
+        return chess_error("run_python got no result from the sandbox.")
+
+    returncode = result.get("returncode", -1)
+    if returncode != 0:
+        # A failing runner command is the sandbox's problem, not the snippet's;
+        # the snippet's own exception comes back as a JSON `error` field.
+        detail = (
+            result.get("exception_info")
+            or result.get("stderr")
+            or result.get("output")
+            or "no output"
+        )
+        return chess_error(
+            f"run_python could not run the snippet in the sandbox "
+            f"(exit {returncode}): {str(detail).strip()}"
+        )
+
+    # The runner writes its single JSON object to stdout and nothing else.
+    return result.get("stdout") or result.get("output") or ""
 
 
 def _invoke_skill(skills: dict[str, dict[str, str]], arguments: str) -> str:

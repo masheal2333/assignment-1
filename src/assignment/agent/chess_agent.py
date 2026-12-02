@@ -190,6 +190,24 @@ class ChessAgent(Agent):
             if name == "simulate_move":
                 # Stateless search: no live board, last_state, or budget change.
                 content = _simulate_move(self.chess_client, raw_arguments)
+            elif name == "run_python" and RUN_PYTHON_TOOL in self.tools:
+                content = _run_python(
+                    self.env, self.python_sandbox_port, raw_arguments
+                )
+                # The snippet may have committed a move through play_move, so
+                # the board recorded in last_state can be stale. Re-read the
+                # live game before the model plans from that board again.
+                try:
+                    state = _game_state(self.chess_client)
+                except Exception as exc:
+                    detail = str(exc) or type(exc).__name__
+                    content += "\n" + chess_error(
+                        f"run_python could not re-read the live board: {detail}"
+                    )
+                else:
+                    self.last_state = state
+                    self.finished = bool(state.get("game_over"))
+                    content += "\n\n" + self.format_state(state)
             elif name != "play_move":
                 available = ", ".join(tool["function"]["name"] for tool in self.tools)
                 content = chess_error(
